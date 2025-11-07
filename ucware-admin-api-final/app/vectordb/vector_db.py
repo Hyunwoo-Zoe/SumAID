@@ -36,17 +36,59 @@ import threading
 from datetime import datetime
 from functools import lru_cache
 from typing import List, Union
-
-import chromadb
-from chromadb.config import Settings
-from langchain.text_splitter import RecursiveCharacterTextSplitter
-from langchain.schema import Document
-from langchain_chroma import Chroma
-from langchain_openai import OpenAIEmbeddings
-from langchain_community.embeddings import HuggingFaceEmbeddings
 from zoneinfo import ZoneInfo
 
+import chromadb
+from chromadb.config import Settings as ChromaSettings
+
+# ───────── LangChain 호환 임포트 (0.2+ 우선, 0.1.x fallback) ─────────
+# Text Splitter
+try:
+    # LangChain 0.2+ (분리 패키지)
+    from langchain_text_splitters import RecursiveCharacterTextSplitter
+except Exception:
+    try:
+        # LangChain 0.1.x
+        from langchain.text_splitter import RecursiveCharacterTextSplitter  # type: ignore
+    except Exception:
+        RecursiveCharacterTextSplitter = None  # Admin 전용 실행 시 의존성 제거 용
+
+# Document 모델
+try:
+    # LangChain 0.2+
+    from langchain_core.documents import Document
+except Exception:
+    try:
+        # LangChain 0.1.x
+        from langchain.schema import Document  # type: ignore
+    except Exception:
+        Document = None
+
+# Chroma VectorStore
+try:
+    # LangChain 0.2+ (전용 패키지)
+    from langchain_chroma import Chroma
+except Exception:
+    try:
+        # LangChain 0.1.x (community)
+        from langchain_community.vectorstores import Chroma  # type: ignore
+    except Exception:
+        Chroma = None
+
+# Embeddings
+try:
+    from langchain_openai import OpenAIEmbeddings
+except Exception:
+    OpenAIEmbeddings = None  # OpenAI 안 쓰면 None이어도 무방
+
+try:
+    from langchain_community.embeddings import HuggingFaceEmbeddings
+except Exception:
+    HuggingFaceEmbeddings = None
+
+# ───────── 프로젝트 내부 ─────────
 from app.cache.cache_db import get_cache_db
+
 
 # ─────────────────────── 환경 설정 ──────────────────────────────
 CHUNK_SIZE      = 500
